@@ -1,5 +1,5 @@
 # test outputs
-test_outputs/
+test_outputs*/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

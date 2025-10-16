@@ -3,34 +3,34 @@ Code for publication "Improved cardiac MRI and fully automated image analysis en
 
 ## Setup
 
-Requires python3.9.
+Requires python3.14. This installation assumes you're running on a Linux system, preferably with a CUDA-enabled GPU (otherwise, the code will run very slowly). 
 
-If needed, create virtualenv:
+Set up the environment with these commands:
 
 ```
+# create a new virtual environment
 python -m venv venv
 . venv/bin/activate
+
+# if you have a GPU, run this command
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126 
+
+# if you don't have a GPU, uncomment and run this command instead of the above
+#pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+# install other dependencies
+pip install munch nibabel numpy pandas PyYAML scikit-image torchio opencv-python matplotlib
 ```
 
-Install packages:
+If you run into version issues, try installing the specific versions listed in `requirements.txt`:
 
 ```
-pip install \
-    torch==1.13.1+cu117 \
-    torchvision==0.14.1+cu117 \
-    munch==2.5.0 \
-    nibabel==4.0.2 \
-    numpy==1.26.4 \
-    pandas==2.0.3 \
-    PyYAML==6.0 \
-    scikit-image==0.19.2 \
-    torchio==0.18.82 \
-    opencv-python==4.6.0.66 \
-    matplotlib==3.7.5 \
-    --extra-index-url https://download.pytorch.org/whl/cu117
+pip install -r requirements.txt
 ```
 
 ## Usage
+
+To generate segmentations and summary metrics, run this command from the repo root directory:
 
 ```
 python inference_segmentation.py <input_dir> <output_dir> <modality>

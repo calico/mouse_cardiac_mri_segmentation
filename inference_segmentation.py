@@ -1,12 +1,9 @@
 import os
-import json
-import math
 import logging
 import argparse
 import glob
 import collections
 from typing import Any, Dict, List, Tuple
-import warnings
 
 import cv2
 import numpy as np
@@ -29,7 +26,6 @@ from utils import *
 
 
 device = get_device()
-
 
 def load_model_from_checkpoint(
     checkpoint_path: str, 
@@ -81,7 +77,7 @@ def load_model_from_checkpoint(
 
 def fast_load(nii):
     """Quickly load array from nifti file"""
-    return np.array(nib.load(nii).dataobj).squeeze()
+    return np.asarray(nib.load(nii).dataobj).squeeze()
 
 
 def save_nifti(arr, ref_nib, out_path, dtype=None):
@@ -487,6 +483,15 @@ def run_inference_3d(configs: Munch, datasets: List[Dict], out_dir: str, model) 
         dataset['RVSV'] = dataset['RVEDV'] - dataset['RVESV'] # stroke volume
         dataset['RVEF'] = dataset['RVSV'] / dataset['RVEDV'] if dataset['RVEDV'] > 0 else np.nan # ejection fraction
         
+        # save mask
+        curr_out_masks_nifti = os.path.join(nifti_out_dir, "{}".format(px_nii_name))
+        save_nifti(
+            mask_hwdt_pred,
+            pixel_nifti_loaded,
+            curr_out_masks_nifti,
+            dtype=np.uint16,  # uint16 is needed for compatibility with UI software (ITK-Snap)
+        )
+
         # Calculate wall thickness metrics for 3D mode
         try:
             # Load the original image for wall thickness calculation
@@ -509,11 +514,8 @@ def run_inference_3d(configs: Munch, datasets: List[Dict], out_dir: str, model) 
         except Exception as e:
             logging.warning(f'Failed to measure thickness for {image_file}. Error: {e}')
 
-        # prepare output paths
-        curr_video = os.path.join(visual_out_dir, px_nii_name.replace(".nii", "_video.mp4"))
-        curr_out_masks_nifti = os.path.join(nifti_out_dir, "{}".format(px_nii_name))
-
         # animated visualization
+        curr_video = os.path.join(visual_out_dir, px_nii_name.replace(".nii", "_video.mp4"))
         # colorize image + mask (NOTE: cv2 colors are BGR, not RGB)
         vis_img_hwdt = img_hwdt
         # enhance visual contrast
@@ -552,14 +554,6 @@ def run_inference_3d(configs: Munch, datasets: List[Dict], out_dir: str, model) 
             frame = tile_image(frame) # HWC
             video_writer.write(frame)
         video_writer.release()
-
-        # save mask
-        save_nifti(
-            mask_hwdt_pred,
-            pixel_nifti_loaded,
-            curr_out_masks_nifti,
-            dtype=np.uint16,  # uint16 is needed for compatibility with UI software (ITK-Snap)
-        )
         
         list_meta_dict.append(dataset)
 
@@ -577,6 +571,7 @@ def run_inference_2d(configs: Munch, datasets: List[Dict], out_dir: str, model) 
     for dataset in tqdm(datasets):
         image_file = dataset["filename"]
         img_hwt = fast_load(image_file)
+        px_nii_name = os.path.split(image_file)[1]
 
         # load nibabel object (needed for header access)
         pixel_nifti_loaded = nib.load(image_file)
@@ -608,10 +603,17 @@ def run_inference_2d(configs: Munch, datasets: List[Dict], out_dir: str, model) 
             dataset['LA_max'] = float(la_max_area)
             dataset['LA_min'] = float(la_min_area)
 
-        # save video
-        px_nii_name = os.path.split(image_file)[1]
-        curr_video = os.path.join(visual_out_dir, px_nii_name.replace(".nii", "_video.mp4"))
+        # save mask
         curr_out_masks_nifti = os.path.join(nifti_out_dir, "{}".format(px_nii_name))
+        save_nifti(
+            mask_hwt_pred,
+            pixel_nifti_loaded,
+            curr_out_masks_nifti,
+            dtype=np.uint16,  # uint16 is needed for compatibility with UI software (ITK-Snap)
+        )
+
+        # save video
+        curr_video = os.path.join(visual_out_dir, px_nii_name.replace(".nii", "_video.mp4"))
 
         # animated visualization
         # colorize image + mask (NOTE: cv2 colors are BGR, not RGB)
@@ -640,13 +642,6 @@ def run_inference_2d(configs: Munch, datasets: List[Dict], out_dir: str, model) 
             video_writer.write(frame)
         video_writer.release()
 
-        # save mask
-        save_nifti(
-            mask_hwt_pred,
-            pixel_nifti_loaded,
-            curr_out_masks_nifti,
-            dtype=np.uint16,  # uint16 is needed for compatibility with UI software (ITK-Snap)
-        )
         list_meta_dict.append(dataset)
 
     return list_meta_dict

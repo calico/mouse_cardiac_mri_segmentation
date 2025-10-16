@@ -2,7 +2,6 @@ from typing import Dict, List, Tuple, Callable
 
 import torch
 from torch import nn
-from torch.utils.checkpoint import checkpoint
 
 
 def get_conv_layer(
@@ -551,17 +550,12 @@ class UNet3D(nn.Module):
 
         down_block_outputs = []
         for idx, down_block in enumerate(self.down_blocks):
-            if idx == 0:
-                # Don't checkpoint the 1st module - this is a quirk of how pytorch determines whether to
-                # compute gradients for a checkpointed block
-                x, x_before_pooling = down_block(x)
-            else:
-                x, x_before_pooling = checkpoint(down_block, x)
+            x, x_before_pooling = down_block(x)
             down_block_outputs.append(x_before_pooling)
 
         for idx, up_block in enumerate(self.up_blocks):
             down_block_output = down_block_outputs[self.n_blocks - 2 - idx]
-            x = checkpoint(up_block, down_block_output, x)
+            x = up_block(down_block_output, x)
 
         # x: output of the UNet3D backbone
         # not checkpointing the last block
