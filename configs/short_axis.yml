@@ -1,0 +1,9 @@
+root:
+    mode: "3d"
+    checkpoint_file: "./model_checkpoints/short_axis.ckpt"
+    model_type: "unet_3D"
+    num_forward_passes: 5
+    inp_size: [1, 16, 192, 192]
+    model_parameters:
+      in_channels: 1
+      out_classes: 3
