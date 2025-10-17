@@ -1,9 +1,25 @@
 # mouse_cardiac_mri_segmentation
-Code for publication "Improved cardiac MRI and fully automated image analysis enable comprehensive cardiovascular phenotyping in mouse models of heart failure"
+
+Short Axis             |  Long Axis
+:-------------------------:|:-------------------------:
+![](assets/short_axis.gif)  |  ![](assets/long_axis.gif)
+
+Code for publication "Improved cardiac MRI and fully automated image analysis enable comprehensive cardiovascular phenotyping in mouse models of heart failure".
+
+This code provides model weights and inference scripts to segment mouse cardiac MRI scans in three different modalities: short-axis 3D cine, long-axis 4-chamber 2D cine, and long-axis 2-chamber 2D cine. The code generates segmentation masks, quantitative measurements, and visualization outputs.
 
 ## Setup
 
-Requires python3.14. This installation assumes you're running on a Linux system, preferably with a CUDA-enabled GPU (otherwise, the code will run very slowly). 
+This installation assumes you're running on a Linux system, preferably with a CUDA-enabled GPU (otherwise, the code will run very slowly). We recommend CUDA 12.x with at least 16GB VRAM.
+
+This repo uses [Git-LFS](https://git-lfs.com/) to store model weights. After cloning the repo, run:
+
+```
+git lfs install
+git lfs pull
+```
+
+The code was tested using python 3.14 - much older versions may not work. 
 
 Set up the environment with these commands:
 
@@ -22,11 +38,19 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
 pip install munch nibabel numpy pandas PyYAML scikit-image torchio opencv-python matplotlib
 ```
 
-If you run into version issues, try installing the specific versions listed in `requirements.txt`:
+If you run into version issues, try installing the specific versions we tested, which are listed in `requirements.txt`:
 
 ```
 pip install -r requirements.txt
 ```
+
+## Input Data Requirements
+
+* Input data should be cine MRI scans (3D short axis or 2D long axis) in NIFTI format (`.nii` or `.nii.gz`) with floating point pixel values. 
+
+* Short axis scans should be saved with matrix size 192 x 192 x 12 x 20 (height x width x depth x timeframes).
+
+* Long axis scans should be saved with matrix size 192 x 192 x 1 x 20 (height x width x depth x timeframes).
 
 ## Usage
 
@@ -40,14 +64,14 @@ python inference_segmentation.py <input_dir> <output_dir> <modality>
 * `output_dir` is where outputs will be saved.
 * `modality` should be one of: `short_axis`, `long_axis_4ch`, `long_axis_2ch`.
 
-## Example scans
+## Example Scans
 
 Some example scans for the 3 possible input modalities are included in the `example_scans/` directory. To run inference on these:
 
 ```
-python inference_segmentation.py example_scans/short_axis test_outputs/short_axis short_axis
-python inference_segmentation.py example_scans/long_axis_4ch test_outputs/long_axis_4ch long_axis_4ch
-python inference_segmentation.py example_scans/long_axis_2ch test_outputs/long_axis_2ch long_axis_2ch
+python inference_segmentation.py test_data/short_axis test_outputs/short_axis short_axis
+python inference_segmentation.py test_data/long_axis_4ch test_outputs/long_axis_4ch long_axis_4ch
+python inference_segmentation.py test_data/long_axis_2ch test_outputs/long_axis_2ch long_axis_2ch
 ```
 
 ## Outputs
@@ -92,12 +116,26 @@ The primary output containing quantitative measurements for each input file. Col
 - `LA_min`: Minimum left atrial area across all cardiac phases (mm²)
 
 #### `masks/*.nii`
-Segmentation masks in NIFTI format matching the input image dimensions. Pixel values represent different cardiac structures:
+Segmentation masks in NIFTI format matching the input image dimensions. Pixel values represent different cardiac structures, depending on the modality:
+
+Short axis:
 - `0`: Background
 - `1`: Left ventricular blood pool
 - `2`: Left ventricular myocardium  
-- `3`: Right ventricular blood pool (short axis only)
-- `4`: Left atrial blood pool (long axis 4-chamber only)
+- `3`: Right ventricular blood pool
+
+Long axis 2-chamber:
+- `0`: Background
+- `1`: Left ventricular myocardium
+- `2`: Left ventricular blood pool
+- `3`: Left atrial blood pool
+
+Long axis 4-chamber:
+- `0`: Background
+- `1`: Left ventricular myocardium
+- `2`: Left ventricular blood pool
+- `3`: Left atrial blood pool
+- `4`: Right ventricular blood pool
 
 #### `visualizations/*_video.mp4`
 Animated videos showing the original image with segmentation contours overlaid for all cardiac phases. Useful for visual quality assessment of the segmentation.
