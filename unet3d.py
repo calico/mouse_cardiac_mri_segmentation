@@ -61,7 +61,9 @@ def get_up_layer(
     """
 
     if up_mode == "transposed":
-        return nn.ConvTranspose3d(in_channels, out_channels, kernel_size=kernel_size, stride=stride)
+        return nn.ConvTranspose3d(
+            in_channels, out_channels, kernel_size=kernel_size, stride=stride
+        )
     else:
         # mode can be bilinear, trilinear
         return nn.Upsample(scale_factor=2.0, mode=up_mode)
@@ -116,7 +118,9 @@ def get_normalization(normalization: str, num_channels: int, dim: int = 3) -> nn
 # Cropping to output shape in spatial dimensions
 # This jit.script potentially makes the function execute faster at run-time
 @torch.jit.script
-def autocrop(encoder_tensor: torch.Tensor, decoder_tensor: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+def autocrop(
+    encoder_tensor: torch.Tensor, decoder_tensor: torch.Tensor
+) -> Tuple[torch.Tensor, torch.Tensor]:
     """
     Center-crops the encoder_layer to the size of the decoder_layer,
     so that merging (concatenation) between levels/blocks is possible.
@@ -132,7 +136,9 @@ def autocrop(encoder_tensor: torch.Tensor, decoder_tensor: torch.Tensor) -> Tupl
     """
     assert encoder_tensor.dim() == 5, "the tensor needs to be NC(DHW)"
     assert decoder_tensor.dim() == 5, "the tensor needs to be NC(DHW)"
-    assert encoder_tensor.shape[:2] == encoder_tensor.shape[:2], "Batch size and number of channels need to match"
+    assert (
+        encoder_tensor.shape[:2] == encoder_tensor.shape[:2]
+    ), "Batch size and number of channels need to match"
 
     en_shape = encoder_tensor.shape[2:]
     de_shape = decoder_tensor.shape[2:]
@@ -150,6 +156,7 @@ def autocrop(encoder_tensor: torch.Tensor, decoder_tensor: torch.Tensor) -> Tupl
     ]
 
     return en_output, decoder_tensor
+
 
 class DownBlock(nn.Module):
     """
@@ -188,10 +195,18 @@ class DownBlock(nn.Module):
 
         # conv layers
         self.conv_1 = get_conv_layer(
-            self.in_channels, self.out_channels, dim=self.dim, padding=self.padding, kernel_size=self.kernel_size
+            self.in_channels,
+            self.out_channels,
+            dim=self.dim,
+            padding=self.padding,
+            kernel_size=self.kernel_size,
         )
         self.conv_2 = get_conv_layer(
-            self.out_channels, self.out_channels, dim=self.dim, padding=self.padding, kernel_size=self.kernel_size
+            self.out_channels,
+            self.out_channels,
+            dim=self.dim,
+            padding=self.padding,
+            kernel_size=self.kernel_size,
         )
 
         # activation layers
@@ -225,7 +240,11 @@ class DownBlock(nn.Module):
         elif self.conv_mode == "same":
             return self.kernel_size // 2
         else:
-            raise ValueError("only valid or same conv_mode supported, got {} instead".format(str(self.conv_mode)))
+            raise ValueError(
+                "only valid or same conv_mode supported, got {} instead".format(
+                    str(self.conv_mode)
+                )
+            )
 
     def forward(self, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         """
@@ -304,10 +323,16 @@ class UpBlock(nn.Module):
 
         # other convolutions
         self.conv_1 = get_conv_layer(
-            2 * self.out_channels, self.out_channels, padding=self.padding, kernel_size=self.kernel_size
+            2 * self.out_channels,
+            self.out_channels,
+            padding=self.padding,
+            kernel_size=self.kernel_size,
         )
         self.conv_2 = get_conv_layer(
-            self.out_channels, self.out_channels, padding=self.padding, kernel_size=self.kernel_size
+            self.out_channels,
+            self.out_channels,
+            padding=self.padding,
+            kernel_size=self.kernel_size,
         )
 
         # activations
@@ -340,7 +365,11 @@ class UpBlock(nn.Module):
         elif self.conv_mode == "same":
             return self.kernel_size // 2
         else:
-            raise ValueError("only valid or same conv_mode supported, got {} instead".format(str(self.conv_mode)))
+            raise ValueError(
+                "only valid or same conv_mode supported, got {} instead".format(
+                    str(self.conv_mode)
+                )
+            )
 
     def forward(self, down_block_output: torch.tensor, x: torch.tensor) -> torch.Tensor:
         """
@@ -441,7 +470,9 @@ class UNet3D(nn.Module):
             # loop over down blocks
             num_filters_in = self.in_channels if block_idx == 0 else num_filters_out
             num_filters_out = self.start_filters * (2**block_idx)
-            pooling = True if block_idx < self.n_blocks - 1 else False  # no pooling for last down block
+            pooling = (
+                True if block_idx < self.n_blocks - 1 else False
+            )  # no pooling for last down block
             dropout = True if block_idx in self.dropout_layers else False
 
             down_block = DownBlock(
@@ -462,7 +493,11 @@ class UNet3D(nn.Module):
             # loop over up blocks
             num_filters_in = num_filters_out
             num_filters_out = num_filters_in // 2
-            dropout = True if (self.n_blocks - block_idx - 2) in self.dropout_layers else False
+            dropout = (
+                True
+                if (self.n_blocks - block_idx - 2) in self.dropout_layers
+                else False
+            )
 
             up_block = UpBlock(
                 in_channels=num_filters_in,
@@ -509,7 +544,9 @@ class UNet3D(nn.Module):
         """
         Initialize "weight" like parameters of modules using given initialization method
         """
-        if isinstance(module, (nn.Conv3d, nn.Conv2d, nn.ConvTranspose3d, nn.ConvTranspose2d)):
+        if isinstance(
+            module, (nn.Conv3d, nn.Conv2d, nn.ConvTranspose3d, nn.ConvTranspose2d)
+        ):
             method(module.weight, **kwargs)
 
     @staticmethod
@@ -517,7 +554,9 @@ class UNet3D(nn.Module):
         """
         Initialize "bias" like parameters of modules using given initialization method
         """
-        if isinstance(module, (nn.Conv3d, nn.Conv2d, nn.ConvTranspose3d, nn.ConvTranspose2d)):
+        if isinstance(
+            module, (nn.Conv3d, nn.Conv2d, nn.ConvTranspose3d, nn.ConvTranspose2d)
+        ):
             method(module.bias, **kwargs)
 
     def initialize_parameters(
