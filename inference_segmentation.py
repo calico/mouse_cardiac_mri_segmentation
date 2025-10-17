@@ -27,53 +27,6 @@ from utils import *
 
 device = get_device()
 
-def load_model_from_checkpoint(
-    checkpoint_path: str, 
-    model_architecture: str,
-    model_parameters: Dict,
-    device: torch.device
-) -> torch.nn.Module:
-    """
-    Load a PyTorch model directly from a checkpoint file.
-    
-    Args:
-        checkpoint_path: Path to the .pth or .pt checkpoint file
-        model_architecture: Python module path to the model class (e.g., "cardiac_mri.unet2d.model.UNet2D")
-        model_parameters: Dictionary of parameters to initialize the model
-        device: Device to load the model on
-    
-    Returns:
-        Loaded model in eval mode
-    """
-    # Dynamically import the model class
-    module_path, class_name = model_architecture.rsplit('.', 1)
-    module = __import__(module_path, fromlist=[class_name])
-    model_class = getattr(module, class_name)
-    
-    # Initialize the model
-    model = model_class(**model_parameters)
-    
-    # Load the checkpoint
-    checkpoint = torch.load(checkpoint_path, map_location=device)
-    
-    # Handle different checkpoint formats
-    if 'state_dict' in checkpoint:
-        state_dict = checkpoint['state_dict']
-    elif 'model_state_dict' in checkpoint:
-        state_dict = checkpoint['model_state_dict']
-    else:
-        state_dict = checkpoint
-
-    # Remove 'model.' if present (from Lightning)
-    state_dict = {k.replace('model.', ''): v for k, v in state_dict.items()}
-    
-    # Load the state dict
-    model.load_state_dict(state_dict)
-    model = model.to(device)
-    model.eval()
-    
-    return model
-
 
 def fast_load(nii):
     """Quickly load array from nifti file"""
@@ -733,13 +686,13 @@ def run_inference(
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     parser = argparse.ArgumentParser(description="Unified 2D/3D Segmentation Inference")
-    parser.add_argument("input_dir", type=str, help="directory containing NIFTI files")
-    parser.add_argument("output_dir", type=str, help="directory for output files")
-    parser.add_argument("config_name", type=str, help="config name (short_axis, long_axis_2ch, or long_axis_4ch)")
+    parser.add_argument("--input_dir", required=True, type=str, help="directory containing NIFTI files")
+    parser.add_argument("--output_dir", required=True, type=str, help="directory for output files")
+    parser.add_argument("--modality", required=True, type=str, help="modality name (short_axis, long_axis_2ch, or long_axis_4ch)")
     args = parser.parse_args()
     
     run_inference(
         input_dir=args.input_dir,
-        output_dir=args.output_dir, 
-        config_name=args.config_name
+        output_dir=args.output_dir,
+        config_name=args.modality,
     )

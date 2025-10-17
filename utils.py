@@ -6,9 +6,6 @@ import numpy as np
 from munch import Munch
 import yaml
 
-import torchio as tio
-import skimage.exposure
-
 
 def get_device() -> torch.device:
     """
@@ -99,35 +96,51 @@ def parse_and_merge_configs(
 
     return Munch.fromDict(final_configs)  # Munchify recursively
 
-
-def get_intensity_transforms(norm_params: Munch) -> tio.Compose:
+def load_model_from_checkpoint(
+    checkpoint_path: str, 
+    model_architecture: str,
+    model_parameters: Dict,
+    device: torch.device
+) -> torch.nn.Module:
     """
-    Parse config to determine intensity transforms.
-    This should be applied in the same way for both training and inference.
-
+    Load a PyTorch model directly from a checkpoint file.
+    
     Args:
-        norm_params: config containing some subset of these keys:
-            inp_range: (float, float)
-            out_range: (float, float)
-            z_normalize: bool
-            equalize_histogram: bool
-
+        checkpoint_path: Path to the .pth or .pt checkpoint file
+        model_architecture: Python module path to the model class (e.g., "cardiac_mri.unet2d.model.UNet2D")
+        model_parameters: Dictionary of parameters to initialize the model
+        device: Device to load the model on
+    
     Returns:
-        composed intensity transform
+        Loaded model in eval mode
     """
-    transforms = []
-    if norm_params.out_range is not None:
-        # rescale intensity range
-        # if no input range specified, will use full dynamic range
-        in_min_max = tuple(norm_params.inp_range) if norm_params.inp_range is not None else None
-        out_min_max = tuple(norm_params.out_range)
-        transforms.append(tio.RescaleIntensity(in_min_max=in_min_max, out_min_max=out_min_max))
-    if norm_params.z_normalize:
-        # subtract mean, divide stddev
-        transforms.append(tio.ZNormalization())
-    if norm_params.equalize_histogram:
-        def equalize_func(x):
-            return torch.from_numpy(skimage.exposure.equalize_hist(x.numpy()))
-        equalizer = tio.Lambda(equalize_func, types_to_apply=[tio.INTENSITY])
-        transforms.append(equalizer)
-    return tio.Compose(transforms)
+    # Dynamically import the model class
+    module_path, class_name = model_architecture.rsplit('.', 1)
+    module = __import__(module_path, fromlist=[class_name])
+    model_class = getattr(module, class_name)
+    
+    # Initialize the model
+    model = model_class(**model_parameters)
+    
+    # Load the checkpoint
+    checkpoint = torch.load(checkpoint_path, map_location=device)
+    
+    # Handle different checkpoint formats
+    if 'state_dict' in checkpoint:
+        state_dict = checkpoint['state_dict']
+    elif 'model_state_dict' in checkpoint:
+        state_dict = checkpoint['model_state_dict']
+    else:
+        state_dict = checkpoint
+
+    # Remove 'model.' if present (from Lightning)
+    state_dict = {k.replace('model.', ''): v for k, v in state_dict.items()}
+    
+    # Load the state dict
+    model.load_state_dict(state_dict)
+    model = model.to(device)
+    model.eval()
+    
+    return model
+
+

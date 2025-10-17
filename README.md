@@ -57,7 +57,10 @@ pip install -r requirements.txt
 To generate segmentations and summary metrics, run this command from the repo root directory:
 
 ```
-python inference_segmentation.py <input_dir> <output_dir> <modality>
+python inference_segmentation.py \
+    --input_dir <input_dir> \
+    --output_dir <output_dir> \
+    --modality <modality>
 ```
 
 * `input_dir` should be a directory of .nii (or .nii.gz) files.
@@ -66,13 +69,26 @@ python inference_segmentation.py <input_dir> <output_dir> <modality>
 
 ## Example Scans
 
-Some example scans for the 3 possible input modalities are included in the `example_scans/` directory. To run inference on these:
+Example scans for the 3 possible input modalities are included in the `example_scans/` directory. To run inference on these:
 
 ```
-python inference_segmentation.py test_data/short_axis test_outputs/short_axis short_axis
-python inference_segmentation.py test_data/long_axis_4ch test_outputs/long_axis_4ch long_axis_4ch
-python inference_segmentation.py test_data/long_axis_2ch test_outputs/long_axis_2ch long_axis_2ch
+python inference_segmentation.py \
+    --input_dir test_data/short_axis \
+    --output_dir test_outputs/short_axis \
+    --modality short_axis
+
+python inference_segmentation.py \
+    --input_dir test_data/long_axis_4ch \
+    --output_dir test_outputs/long_axis_4ch \
+    --modality long_axis_4ch
+
+python inference_segmentation.py \
+    --input_dir test_data/long_axis_2ch \
+    --output_dir test_outputs/long_axis_2ch \
+    --modality long_axis_2ch
 ```
+
+The resulting outputs will be saved to `test_outputs` (directory is created automatically).
 
 ## Outputs
 
