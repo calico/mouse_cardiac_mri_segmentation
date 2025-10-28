@@ -69,7 +69,7 @@ python inference_segmentation.py \
 
 ## Example Scans
 
-Example scans for the 3 possible input modalities are included in the `example_scans/` directory. To run inference on these:
+Example scans for the 3 possible input modalities are included in the `test_data/` directory. To run inference on these:
 
 ```
 python inference_segmentation.py \
