@@ -52,6 +52,8 @@ pip install -r requirements.txt
 
 * Long axis scans should be saved with matrix size 192 x 192 x 1 x 20 (height x width x depth x timeframes).
 
+* The first frame is assumed to be end-diastole (ED). End-systole (ES) is identified automatically based on the frame with minimum left-ventricular volume.
+
 ## Usage
 
 To generate segmentations and summary metrics, run this command from the repo root directory:

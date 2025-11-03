@@ -81,39 +81,17 @@ def simple_normalize(arr):
         return arr
 
 
-def infer_ed_es_frames_3d(binary_mask_hwdt, sparse=False):
+def infer_ed_es_frames_3d(binary_mask_hwdt):
     fg_volumes_by_frame = binary_mask_hwdt.sum(axis=(0, 1, 2))
-    if sparse:
-        # in GT case, only two frames should be labeled
-        ann_frames = np.where(fg_volumes_by_frame > 0)[0]
-        assert len(ann_frames) == 2
-        # assign to ED/ES
-        if fg_volumes_by_frame[ann_frames[0]] < fg_volumes_by_frame[ann_frames[1]]:
-            es_frame, ed_frame = ann_frames
-        else:
-            ed_frame, es_frame = ann_frames
-    else:
-        # in pred case, every frame is labeled
-        ed_frame = np.argmax(fg_volumes_by_frame)
-        es_frame = np.argmin(fg_volumes_by_frame)
+    ed_frame = 0 # assume first frame is ED
+    es_frame = np.argmin(fg_volumes_by_frame)
     return ed_frame, es_frame
 
 
-def infer_ed_es_frames_2d(binary_mask_hwt, sparse=False):
+def infer_ed_es_frames_2d(binary_mask_hwt):
     fg_volumes_by_frame = binary_mask_hwt.sum(axis=(0, 1))
-    if sparse:
-        # in GT case, only two frames should be labeled
-        ann_frames = np.where(fg_volumes_by_frame > 0)[0]
-        assert len(ann_frames) == 2
-        # assign to ED/ES
-        if fg_volumes_by_frame[ann_frames[0]] < fg_volumes_by_frame[ann_frames[1]]:
-            es_frame, ed_frame = ann_frames
-        else:
-            ed_frame, es_frame = ann_frames
-    else:
-        # in pred case, every frame is labeled
-        ed_frame = np.argmax(fg_volumes_by_frame)
-        es_frame = np.argmin(fg_volumes_by_frame)
+    ed_frame = 0 # assume first frame is ED
+    es_frame = np.argmin(fg_volumes_by_frame)
     return ed_frame, es_frame
 
 
@@ -259,7 +237,7 @@ def calc_wall_thickness(
     outer_mask_hwzt = outer_mask_hwzt[:, :, :, t_slices]
     # find systole and diastole
     inner_voxels_t = inner_mask_hwzt.sum(axis=(0, 1, 2))
-    diastole_t = np.argmax(inner_voxels_t)
+    diastole_t = 0 # assume first frame is ED
     systole_t = np.argmin(inner_voxels_t)
     outer_systole_mask_hwz = outer_mask_hwzt[:, :, :, systole_t]
     inner_systole_mask_hwz = inner_mask_hwzt[:, :, :, systole_t]
