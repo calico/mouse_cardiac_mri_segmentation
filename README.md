@@ -1,4 +1,4 @@
-# mouse_cardiac_mri_segmentation
+# Mouse Cardiac MRI Segmentation
 
 Short Axis             |  Long Axis
 :-------------------------:|:-------------------------:
