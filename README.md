@@ -4,7 +4,7 @@ Short Axis             |  Long Axis
 :-------------------------:|:-------------------------:
 ![](assets/short_axis.gif)  |  ![](assets/long_axis.gif)
 
-Code for publication "Automated cardiac MRI analysis for robust profiling of heart failure models in mice".
+Code for publication "[Automated cardiac MRI analysis for robust profiling of heart failure models in mice](https://www.nature.com/articles/s41598-025-30810-y)".
 
 This code provides model weights and inference scripts to segment mouse cardiac MRI scans in three different modalities: short-axis 3D cine, long-axis 4-chamber 2D cine, and long-axis 2-chamber 2D cine. The code generates segmentation masks, quantitative measurements, and visualization outputs.
 
